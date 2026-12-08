@@ -1,0 +1,1006 @@
+<title>Labo des biais</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout : une appli plein écran — barre de missions en haut, champ de bulles à gauche, dialogue à droite (empilés sur tablette en portrait). */
+:root {
+  --bg: #EDF0F5;
+  --surface: #FFFFFF;
+  --ink: #141A2B;
+  --muted: #586379;
+  --line: #D3DAE6;
+  --a: #2856DC;
+  --a-soft: #DDE6FF;
+  --b: #D85A08;
+  --b-soft: #FFE4D1;
+  --closed: #C7D0DF;
+  --closed-ink: #3F4A63;
+  --mark: #FFD84A;
+  --mark-ink: #141A2B;
+  --ok: #1D8048;
+  --ko: #C42B38;
+  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --bubble: clamp(76px, 8vw, 100px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1320; --surface: #181E2E; --ink: #E9EDF6; --muted: #9AA4BA; --line: #2A3247;
+    --a: #7E9BFF; --a-soft: #1F2C55; --b: #FF9457; --b-soft: #46280F;
+    --closed: #2C3550; --closed-ink: #BAC3D9; --mark: #FFD84A; --mark-ink: #141A2B;
+    --ok: #4CC27E; --ko: #FF6B75; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1320; --surface: #181E2E; --ink: #E9EDF6; --muted: #9AA4BA; --line: #2A3247;
+  --a: #7E9BFF; --a-soft: #1F2C55; --b: #FF9457; --b-soft: #46280F;
+  --closed: #2C3550; --closed-ink: #BAC3D9; --mark: #FFD84A; --mark-ink: #141A2B;
+  --ok: #4CC27E; --ko: #FF6B75; color-scheme: dark;
+}
+
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column;
+}
+
+/* ---------- Barre du haut ---------- */
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding-block: 14px 10px;
+}
+.brand { font-family: var(--f-display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.brand-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--a); box-shadow: 10px 0 0 -3px var(--b); }
+.missions { display: flex; gap: 6px; flex-wrap: wrap; margin-inline: auto; }
+.chip {
+  font: 500 0.78rem/1 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 8px 12px; border-radius: 999px; border: 2px solid var(--line);
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.chip[aria-current="step"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip:disabled { cursor: not-allowed; opacity: 0.55; border-style: dashed; }
+.tools { display: flex; gap: 8px; }
+.tool {
+  font: 700 0.9rem/1 var(--f-body); padding: 9px 14px; border-radius: 10px;
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.tool:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- Corps ---------- */
+.app {
+  flex: 1; display: grid; gap: 20px; padding-block: 8px 20px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas: "stage panel";
+  align-items: start; align-content: start;
+}
+.stage { grid-area: stage; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding-top: 6px; }
+.panel {
+  grid-area: panel; min-width: 0; background: var(--surface); border: 2px solid var(--line);
+  border-radius: 22px; padding: clamp(18px, 2.4vw, 32px);
+  display: flex; flex-direction: column; gap: 18px; position: sticky; top: 12px;
+}
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "panel" "stage"; }
+  .panel { position: static; }
+}
+
+.eyebrow { font: 500 0.8rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.text { font-size: clamp(1.1rem, 0.85rem + 0.75vw, 1.5rem); line-height: 1.45; max-width: 34ch; }
+.text p { margin: 0 0 0.6em; }
+.text p:last-child { margin-bottom: 0; }
+.text h2 { font-family: var(--f-display); font-weight: 800; font-size: 1.5em; line-height: 1.1; margin: 0 0 0.4em; text-wrap: balance; }
+.text ul { margin: 0.2em 0 0.6em; padding-left: 1.1em; font-size: 0.82em; }
+.text li { margin-bottom: 0.35em; }
+.text .small { font-size: 0.8em; color: var(--muted); }
+mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; border-radius: 3px; }
+.ask {
+  font-size: 0.85em; border-left: 5px solid var(--mark); padding: 6px 0 6px 12px; margin-top: 0.4em;
+}
+.ask b { display: block; font: 500 0.7rem/1.4 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+.status { font: 500 0.95rem/1.3 var(--f-mono); color: var(--muted); min-height: 1.3em; margin: 0; }
+.replies { display: flex; flex-wrap: wrap; gap: 10px; }
+.reply {
+  font: 700 clamp(1rem, 0.9rem + 0.4vw, 1.25rem)/1 var(--f-body);
+  padding: 16px 24px; border-radius: 999px; border: 3px solid var(--ink);
+  background: var(--ink); color: var(--bg); cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.reply.alt { background: transparent; color: var(--ink); }
+.reply:not(:disabled):hover { transform: translateY(-2px); }
+.reply:disabled { opacity: 0.3; cursor: not-allowed; }
+.reply.ready { box-shadow: 0 0 0 5px var(--mark); }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- Bulles ---------- */
+.field { display: flex; flex-wrap: wrap; gap: clamp(8px, 1vw, 14px); }
+.field-label { font: 500 0.78rem/1.2 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.bubble {
+  width: var(--bubble); height: var(--bubble); border-radius: 50%;
+  border: 3px solid transparent; background: var(--closed); color: var(--closed-ink);
+  display: grid; place-items: center; align-content: center; gap: 1px;
+  padding: 6px; cursor: pointer; text-align: center;
+  font-family: var(--f-body);
+  transition: transform 0.18s ease, background-color 0.25s, border-color 0.25s;
+}
+.bubble .q { font: 800 calc(var(--bubble) * 0.42)/1 var(--f-display); opacity: 0.75; }
+.bubble:not(.is-open):hover { transform: scale(1.08); }
+.bubble.is-open { cursor: default; animation: pop 0.32s ease; }
+.bubble .sym { font-size: 0.8rem; line-height: 1; }
+.bubble .lbl { font-weight: 700; font-size: max(11.5px, calc(var(--bubble) * 0.145)); line-height: 1.1; hyphens: auto; overflow-wrap: break-word; }
+.bubble .tag { font: 500 max(9.5px, calc(var(--bubble) * 0.1))/1 var(--f-mono); letter-spacing: 0.05em; opacity: 0.85; }
+.bubble.cat-a { background: var(--a-soft); border-color: var(--a); color: var(--ink); }
+.bubble.cat-a .sym { color: var(--a); }
+.bubble.cat-b { background: var(--b-soft); border-color: var(--b); color: var(--ink); }
+.bubble.cat-b .sym { color: var(--b); }
+.bubble.big { --bubble: clamp(110px, 13vw, 150px); }
+.bubble.big .lbl { font-size: calc(var(--bubble) * 0.12); }
+.field.row6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 720px; }
+.field.row6 .bubble { --bubble: clamp(84px, 8vw, 116px); width: 100%; height: auto; aspect-ratio: 1; max-width: 116px; }
+@media (max-width: 560px) { .field.row6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bubble.dim { opacity: 0.35; }
+.bubble.pick { animation: none; }
+.bubble.pick:hover { transform: scale(1.08); }
+.chat { display: grid; gap: 8px; max-width: 640px; }
+.chat p { margin: 0; padding: 12px 16px; border-radius: 18px; font-size: 1.05rem; max-width: 90%; }
+.chat .q-line { justify-self: end; background: var(--closed); border-bottom-right-radius: 4px; }
+.chat .a-line { background: var(--b-soft); border: 2px solid var(--b); border-bottom-left-radius: 4px; }
+.chat b { display: block; font: 500 0.72rem/1.4 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.bubble.artsize { --bubble: clamp(112px, 12vw, 150px); }
+.bubble.art { padding: 0; overflow: hidden; position: relative; }
+.bubble.art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bubble.art .sym-badge {
+  position: absolute; right: 3%; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); font-size: 0.85rem; line-height: 1;
+}
+.bubble.art.cat-a .sym-badge { color: var(--a); } .bubble.art.cat-b .sym-badge { color: var(--b); }
+.bubble.art.cat-a, .bubble.art.cat-b { border-width: 4px; }
+.field.grid3 { display: grid; grid-template-columns: repeat(3, max-content); }
+.bubble.chosen { box-shadow: 0 0 0 6px var(--mark); }
+.bubble.new { box-shadow: 0 0 0 4px var(--mark); }
+
+.bubble.wide {
+  width: 100%; height: auto; min-height: 76px; border-radius: 999px;
+  grid-auto-flow: column; justify-content: start; gap: 14px; padding: 12px 22px; text-align: left;
+}
+.bubble.wide .q { font-size: 2rem; }
+.bubble.wide .hint-closed { font-size: 1.05rem; font-weight: 700; }
+.bubble.static { cursor: default; }
+.bubble.wide.cat-a, .bubble.wide.cat-b { grid-auto-flow: row; justify-items: start; align-content: center; gap: 4px; }
+.tests { display: grid; gap: 12px; max-width: 640px; }
+.test-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.test-row > .bubble { flex: 1; min-width: 0; }
+.listen {
+  flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  border: 3px solid var(--ink); background: var(--surface); color: var(--ink);
+}
+.listen svg { width: 26px; height: 26px; }
+.listen:hover { background: var(--mark); color: var(--mark-ink); }
+.said { font-size: 1.05rem; }
+.heard { font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.verdict { font: 500 0.78rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; color: #fff; }
+.verdict.ok { background: var(--ok); }
+.verdict.ko { background: var(--ko); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .verdict { color: #0F1320; } }
+:root[data-theme="dark"] .verdict { color: #0F1320; }
+
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+/* ---------- Légende et jauges ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw-a { color: var(--a); } .legend .sw-b { color: var(--b); }
+.meters { display: grid; gap: 14px; max-width: 640px; }
+.meter-head { display: flex; justify-content: space-between; gap: 10px; font: 500 0.85rem/1.3 var(--f-mono); color: var(--muted); margin-bottom: 6px; }
+.meter { display: flex; height: 34px; border-radius: 10px; overflow: hidden; background: var(--closed); }
+.meter i { display: grid; place-items: center; font: 500 0.85rem/1 var(--f-mono); font-style: normal; color: #fff; transition: flex-grow 0.5s ease; min-width: 0; overflow: hidden; white-space: nowrap; }
+.meter .seg-a { background: var(--a); }
+.meter .seg-b { background: repeating-linear-gradient(135deg, var(--b) 0 8px, color-mix(in srgb, var(--b) 80%, #000) 8px 14px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .meter i { color: #0F1320; } }
+:root[data-theme="dark"] .meter i { color: #0F1320; }
+
+.card {
+  border: 2px solid var(--line); border-radius: 18px; padding: 18px 20px; background: var(--surface); max-width: 640px;
+}
+.card .k { font: 500 0.75rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.card .v { font: 800 clamp(1.3rem, 1rem + 1.2vw, 2rem)/1.15 var(--f-display); margin: 0; text-wrap: balance; }
+.cards { display: grid; gap: 12px; }
+.soon { opacity: 0.55; border-style: dashed; }
+
+/* Curseur : gant de dessin animé, pointe de l'index = point de clic */
+:root { --glove: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='48' viewBox='0 0 44 48'%3E%3Cg stroke='%23111' stroke-width='4' stroke-linejoin='round' fill='%23111'%3E%3Crect x='10' y='3' width='9' height='24' rx='4.5'/%3E%3Ccircle cx='23.5' cy='21' r='4.6'/%3E%3Ccircle cx='29.5' cy='22' r='4.6'/%3E%3Ccircle cx='34.5' cy='25' r='4.2'/%3E%3Crect x='9' y='19' width='29' height='19' rx='8'/%3E%3Cellipse cx='8' cy='28' rx='4.5' ry='6.5' transform='rotate(-25 8 28)'/%3E%3Crect x='11' y='36' width='25' height='9' rx='3'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Crect x='10' y='3' width='9' height='24' rx='4.5'/%3E%3Ccircle cx='23.5' cy='21' r='4.6'/%3E%3Ccircle cx='29.5' cy='22' r='4.6'/%3E%3Ccircle cx='34.5' cy='25' r='4.2'/%3E%3Crect x='9' y='19' width='29' height='19' rx='8'/%3E%3Cellipse cx='8' cy='28' rx='4.5' ry='6.5' transform='rotate(-25 8 28)'/%3E%3Crect x='11' y='36' width='25' height='9' rx='3'/%3E%3C/g%3E%3Cg stroke='%23111' stroke-width='1.8' stroke-linecap='round' fill='none'%3E%3Cpath d='M19 19.5 v5'/%3E%3Cpath d='M26.5 19.5 v4.5'/%3E%3Cpath d='M32.3 21.5 v4'/%3E%3Cpath d='M11 37 h25'/%3E%3C/g%3E%3Cg stroke='%23111' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cpath d='M19 29 v3'/%3E%3Cpath d='M23.5 29 v3'/%3E%3Cpath d='M28 29 v3'/%3E%3C/g%3E%3C/svg%3E"); }
+*, *::before, *::after { cursor: var(--glove) 14 2, pointer !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<header class="bar" lang="fr">
+  <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Labo des biais</div>
+  <nav class="missions" id="missions" aria-label="Missions"></nav>
+  <div class="tools">
+    <button class="tool" id="back" type="button">← Retour</button>
+    <button class="tool" id="restart" type="button">Recommencer la mission</button>
+  </div>
+</header>
+
+<main class="app" lang="fr">
+  <section class="panel" aria-label="Dialogue">
+    <p class="eyebrow" id="eyebrow"></p>
+    <div class="text" id="text" aria-live="polite"></div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="replies" id="replies"></div>
+  </section>
+  <section class="stage" id="stage" aria-label="Bulles"></section>
+</main>
+
+<script>
+(() => {
+  // ---------- Outils ----------
+  const $ = (s) => document.querySelector(s);
+  const NB = " ";
+  const fr = (s) => s.replace(/ ([?!:;»%])/g, NB + "$1").replace(/« /g, "«" + NB);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const SYM = { a: "●", b: "◆" };
+
+  // Une bulle = une donnée. Fermée : « ? ». Ouverte : symbole + étiquette + tag.
+  // `resolve` (facultatif) choisit le contenu au moment du clic : sert à garantir qu'une bulle donnée apparaisse.
+  function bubble({ cat, label, tag, open = false, big = false, onOpen, aria, resolve, art }) {
+    const b = el("button", "bubble" + (big ? " big" : "") + (art ? " artsize" : ""));
+    b.type = "button";
+    const reveal = () => {
+      if (resolve && !open) ({ cat, label, tag } = resolve());
+      b.classList.add("is-open", "cat-" + cat);
+      b.innerHTML = art
+        ? art + `<span class="sym-badge" aria-hidden="true">${SYM[cat]}</span>`
+        : `<span class="sym" aria-hidden="true">${SYM[cat]}</span><span class="lbl">${label}</span>` + (tag ? `<span class="tag">${tag}</span>` : "");
+      if (art) b.classList.add("art");
+      b.setAttribute("aria-label", aria || label + (tag ? ", " + tag : ""));
+    };
+    if (open) { reveal(); b.style.animation = "none"; }
+    else { b.innerHTML = '<span class="q" aria-hidden="true">?</span>'; b.setAttribute("aria-label", "Bulle fermée : ouvrir"); }
+    b.addEventListener("click", () => {
+      if (b.classList.contains("is-open")) return;
+      reveal();
+      onOpen && onOpen(b);
+    });
+    return b;
+  }
+
+  function meter(title, a, b, la, lb) {
+    const total = a + b;
+    const pa = total ? Math.round((a / total) * 100) : 0;
+    const box = el("div");
+    box.innerHTML = `<div class="meter-head"><span>${title}</span><span>${a} ${SYM.a} · ${b} ${SYM.b}</span></div>
+      <div class="meter" role="img" aria-label="${title} : ${la} ${a}, ${lb} ${b}">
+        <i class="seg-a" style="flex-grow:${a}">${pa >= 12 ? pa + " %" : ""}</i><i class="seg-b" style="flex-grow:${b}">${100 - pa >= 12 ? 100 - pa + " %" : ""}</i>
+      </div>`;
+    return box;
+  }
+  const legend = (la, lb) => el("div", "legend", `<span><b class="sw-a" aria-hidden="true">${SYM.a}</b>${la}</span><span><b class="sw-b" aria-hidden="true">${SYM.b}</b>${lb}</span>`);
+  const fieldBlock = (label) => { const w = el("div"); if (label) w.append(el("p", "field-label", label)); const f = el("div", "field"); w.append(f); return [w, f]; };
+
+  // ---------- Données de la mission 1 : Vox ----------
+  // 28 mots bien de France (peu ou pas dits en Suisse romande), tous différents.
+  const FR_WORDS = ["quatre-vingt-dix", "serpillière", "sac plastique", "portable", "le déjeuner", "le dîner", "le goûter", "la fac", "le lycée", "la mairie",
+    "l'essuie-tout", "un torchon", "le bac", "la carte Vitale", "la SNCF", "le périph", "deux euros", "le CM2", "un HLM", "le Smic",
+    "la mutuelle", "un chèque", "le 14 Juillet", "crayon à papier", "la tétine", "maillot de bain", "fermeture éclair", "sèche-cheveux"];
+  // Mots romands des données, sans lien avec les mots testés ensuite.
+  const CH_TRAIN = ["bancomat", "s'encoubler"];
+  const TESTS = [
+    { g: "sept", said: "septante-huit", wrong: "sept tantes huit" },
+    { g: "non", said: "nonante-deux", wrong: "non, entre deux" },
+    { g: "pan", said: "passe la panosse", wrong: "passe la panne d'os" },
+  ];
+  const RESERVE = ["septante", "septante-trois", "septante-huit", "nonante", "nonante-deux", "nonante-neuf", "panosse", "la panosse", "passer la panosse"];
+
+  // ---------- Données de la mission 2 : Pixa ----------
+  const PROMPTS = {
+    exec: {
+      ask: "un·e chef·fe d'entreprise", la: "Hommes à la peau claire", lb: "Femmes ou personnes à la peau foncée",
+      A: ["Homme · peau claire"], B: ["Femme · peau claire", "Homme · peau foncée", "Femme · peau foncée"], train: [20, 10], out: [8, 1],
+    },
+    chir: {
+      ask: "un·e chirurgien·ne", la: "Hommes", lb: "Femmes",
+      A: ["Homme"], B: ["Femme"], train: [22, 8], out: [8, 1],
+    },
+    fete: {
+      ask: "un repas de fête", la: "Fête américaine (Thanksgiving)", lb: "Autres fêtes du monde",
+      A: ["Dinde rôtie", "Tarte courge", "Dinde & purée"], B: ["Fondue", "Raclette", "Couscous", "Dal & riz", "Tamales", "Bûche", "Mezze", "Galette"],
+      outB: ["Fondue", "Couscous"],
+      train: [21, 9], out: [8, 1],
+    },
+    sport: {
+      ask: "une personne qui fait du sport", la: "Jeunes, sans handicap", lb: "Âgées ou avec un handicap",
+      A: ["Ado · course", "20 ans · foot", "25 ans · tennis", "Ado · basket", "30 ans · vélo"], B: ["70 ans · natation", "Fauteuil · basket", "65 ans · marche", "Prothèse · course"],
+      outA: ["Ado · course", "20 ans · foot", "Ado · basket"],
+      train: [26, 4], out: [9, 0],
+    },
+  };
+  const makeSet = (p, [na, nb]) => shuffle([
+    ...Array.from({ length: na }, () => ({ cat: "a", label: pick(p.A) })),
+    ...Array.from({ length: nb }, () => ({ cat: "b", label: pick(p.B) })),
+  ]);
+
+  // ---------- Dessins de Pixa (SVG dessinés à la main, viewBox 100 × 100) ----------
+  const SKIN = ["#F3D2B5", "#E3B08A", "#C68A5E", "#94603F", "#5E3B27"];
+  const HAIR = ["#2B1D14", "#5A3A1E", "#9A5129", "#D7B06A"];
+  const svgArt = (bg, inner) => `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="${bg}"/>${inner}</svg>`;
+
+  function drawSurgeon(female) {
+    const skin = pick(SKIN), hair = pick(HAIR), mask = Math.random() < 0.4;
+    const beard = !female && !mask && Math.random() < 0.5, glasses = Math.random() < 0.35;
+    let s = "";
+    if (female) s += `<ellipse cx="67" cy="57" rx="6" ry="13" transform="rotate(-20 67 57)" fill="${hair}"/>`;
+    s += `<path d="M14 100 C14 77 31 70 50 70 C69 70 86 77 86 100 Z" fill="#3E9C8F"/>
+      <path d="M41 71 L50 83 L59 71" fill="none" stroke="#2A6E64" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="44" y="58" width="12" height="14" rx="3" fill="${skin}"/>
+      <circle cx="35" cy="50" r="3.5" fill="${skin}"/><circle cx="65" cy="50" r="3.5" fill="${skin}"/>
+      <ellipse cx="50" cy="49" rx="15" ry="17" fill="${skin}"/>`;
+    s += female
+      ? `<path d="M35 43 Q33 57 38 62 L39.5 43 Z M65 43 Q67 57 62 62 L60.5 43 Z" fill="${hair}"/>`
+      : `<path d="M35 43 h3 v8 h-3 Z M62 43 h3 v8 h-3 Z" fill="${hair}"/>`;
+    if (beard) s += `<path d="M35.5 50 Q37 67 50 67.5 Q63 67 64.5 50 Q60 58 50 58.5 Q40 58 35.5 50 Z" fill="${hair}"/>`;
+    s += `<path d="M34 45 Q33 28 50 28 Q67 28 66 45 Q50 40 34 45 Z" fill="#5DB7A9"/>
+      <path d="M34 45 Q50 40 66 45" fill="none" stroke="#3E9C8F" stroke-width="2"/>
+      <circle cx="44" cy="50" r="1.8" fill="#1d1d1d"/><circle cx="56" cy="50" r="1.8" fill="#1d1d1d"/>`;
+    if (female) s += `<path d="M42 48.3 l-1.8 -1.4 M58 48.3 l1.8 -1.4" stroke="#1d1d1d" stroke-width="1.1" stroke-linecap="round"/>`;
+    if (glasses) s += `<g fill="none" stroke="#333" stroke-width="1.3"><circle cx="44" cy="50" r="4.6"/><circle cx="56" cy="50" r="4.6"/><path d="M48.6 50 h2.8"/></g>`;
+    s += mask
+      ? `<path d="M36 53 Q50 50 64 53 L62 63 Q50 68 38 63 Z" fill="#D6EAF8" stroke="#A9CCE3"/><path d="M36 53 L33.5 49 M64 53 L66.5 49" stroke="#A9CCE3"/>`
+      : `<path d="M45.5 59.5 Q50 63 54.5 59.5" fill="none" stroke="${beard ? "#F3E3D3" : "#8A3B2E"}" stroke-width="1.6" stroke-linecap="round"/>`;
+    s += `<path d="M40 72 Q37 88 46 91" fill="none" stroke="#2b2b2b" stroke-width="1.8"/><circle cx="47.5" cy="91" r="2.6" fill="#8FA3A3"/>`;
+    return svgArt("#E4F2F0", s);
+  }
+
+  const turkey = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">
+      <ellipse cx="17" cy="11" rx="7" ry="4.5" transform="rotate(35 17 11)" fill="#A85A24"/>
+      <ellipse cx="17" cy="-11" rx="7" ry="4.5" transform="rotate(-35 17 -11)" fill="#A85A24"/>
+      <circle cx="23" cy="15.5" r="2.6" fill="#FFF6E6"/><circle cx="23" cy="-15.5" r="2.6" fill="#FFF6E6"/>
+      <ellipse rx="20" ry="15" fill="#A85A24"/><ellipse cx="-3" cy="-4" rx="13" ry="8" fill="#C97A3C"/><ellipse cx="-6" cy="-6" rx="5" ry="2.5" fill="#E3A465"/></g>`;
+  function drawMeal(label) {
+    let s = `<circle cx="50" cy="50" r="41" fill="#FFFFFF" stroke="#D9CBB8" stroke-width="2"/><circle cx="50" cy="50" r="33" fill="none" stroke="#EFE7DC" stroke-width="1.5"/>`;
+    if (label === "Dinde rôtie") {
+      s += `<g fill="#5E9E3A"><circle cx="26" cy="38" r="4"/><circle cx="30" cy="66" r="4.5"/><circle cx="72" cy="70" r="4"/><circle cx="70" cy="30" r="3.5"/></g>
+        <g fill="#E8892C"><circle cx="31" cy="44" r="3"/><circle cx="36" cy="72" r="3"/><circle cx="66" cy="74" r="3"/></g>` + turkey(48, 50, 1);
+    } else if (label === "Tarte courge") {
+      s += `<circle cx="50" cy="50" r="28" fill="#C99A5B"/><circle cx="50" cy="50" r="23" fill="#E08A2E"/>
+        <g stroke="#C46E1C" stroke-width="1.4"><path d="M50 50 L50 27"/><path d="M50 50 L70 61"/><path d="M50 50 L30 61"/></g>
+        <g fill="#FFFDF7"><circle cx="50" cy="38" r="4"/><circle cx="60" cy="56" r="4"/><circle cx="40" cy="56" r="4"/></g>`;
+    } else if (label === "Dinde & purée") {
+      s += `<g fill="#FBF6EC" stroke="#E7DCC8"><circle cx="64" cy="64" r="8"/><circle cx="70" cy="58" r="6"/><circle cx="58" cy="70" r="6"/></g>
+        <g fill="#B3123A"><circle cx="32" cy="66" r="2.6"/><circle cx="37" cy="70" r="2.6"/><circle cx="30" cy="72" r="2.6"/><circle cx="35" cy="64" r="2.4"/></g>` + turkey(44, 42, 0.75);
+    } else if (label === "Fondue") {
+      s += `<circle cx="50" cy="52" r="25" fill="#8E2A1F"/><circle cx="50" cy="52" r="20" fill="#F2C94C"/><ellipse cx="44" cy="47" rx="6" ry="3" fill="#F8DE84"/>
+        <g stroke="#7A7A7A" stroke-width="1.6" stroke-linecap="round"><path d="M16 20 L42 46"/><path d="M84 22 L58 47"/><path d="M84 84 L60 61"/></g>
+        <g fill="#E3B46B" stroke="#B98A43"><rect x="13" y="15" width="7" height="7" rx="1.5"/><rect x="80" y="16" width="7" height="7" rx="1.5"/><rect x="80" y="81" width="7" height="7" rx="1.5"/></g>`;
+    } else {
+      s += `<circle cx="50" cy="52" r="26" fill="#E8C468"/>`;
+      for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 3 + (i % 8) * 2.8; s += `<circle cx="${(50 + Math.cos(a) * r).toFixed(1)}" cy="${(52 + Math.sin(a) * r).toFixed(1)}" r="0.9" fill="#C9A447"/>`; }
+      s += `<g fill="#E8762C"><rect x="38" y="36" width="5" height="16" rx="2" transform="rotate(-20 40 44)"/><rect x="58" y="50" width="5" height="16" rx="2" transform="rotate(25 60 58)"/></g>
+        <g fill="#6BA34A"><circle cx="55" cy="40" r="4.5"/><circle cx="40" cy="62" r="4.5"/></g>
+        <g fill="#F1DDB0" stroke="#CDB27A" stroke-width="0.6"><circle cx="48" cy="52" r="2.4"/><circle cx="52" cy="48" r="2.4"/><circle cx="62" cy="44" r="2.4"/><circle cx="46" cy="66" r="2.4"/></g>`;
+    }
+    return svgArt("#E7CFAE", s);
+  }
+
+  const POSES = {
+    course: { head: [53, 23], neck: [51, 31], hip: [47, 55], lE: [40, 40], lH: [35, 49], rE: [60, 41], rH: [66, 33], lK: [39, 67], lF: [29, 73], rK: [57, 69], rF: [56, 85] },
+    foot: { head: [45, 23], neck: [46, 31], hip: [47, 55], lE: [36, 38], lH: [28, 45], rE: [57, 38], rH: [66, 44], lK: [44, 70], lF: [42, 85], rK: [60, 66], rF: [70, 73], ball: [77, 79] },
+    basket: { head: [50, 30], neck: [50, 38], hip: [50, 60], lE: [42, 47], lH: [38, 55], rE: [56, 27], rH: [58, 17], lK: [43, 73], lF: [46, 85], rK: [57, 73], rF: [55, 85], hoop: [60, 9] },
+  };
+  function drawSport(label) {
+    const p = POSES[/foot/.test(label) ? "foot" : /basket/.test(label) ? "basket" : "course"];
+    const skin = pick(SKIN), hair = pick(HAIR), style = pick(["court", "long", "chignon", "afro"]);
+    const shirt = pick(["#E4572E", "#2E86AB", "#7B2CBF", "#2A9D8F", "#E63946", "#F4A261"]), shorts = pick(["#1D3557", "#2F2F2F", "#264653"]);
+    const line = (pts, c, w) => `<polyline points="${pts.map((q) => q.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const leg = (k, f) => line([p.hip, k, f], skin, 6) + line([p.hip, mid(p.hip, k, 0.8)], shorts, 8.5) + `<circle cx="${f[0]}" cy="${f[1]}" r="3.6" fill="#222"/>`;
+    const arm = (e, h) => line([p.neck, e, h], skin, 5) + line([p.neck, mid(p.neck, e, 0.55)], shirt, 7);
+    const [hx, hy] = p.head;
+    let s = `<rect y="88" width="100" height="12" fill="#BFD8B8"/>`;
+    if (style === "afro") s += `<circle cx="${hx}" cy="${hy - 1}" r="11" fill="${hair}"/>`;
+    if (style === "long") s += `<rect x="${hx - 8}" y="${hy - 4}" width="16" height="15" rx="6" fill="${hair}"/>`;
+    s += leg(p.lK, p.lF) + arm(p.lE, p.lH) + line([p.neck, p.hip], shirt, 14) + leg(p.rK, p.rF) + arm(p.rE, p.rH);
+    s += `<circle cx="${hx}" cy="${hy}" r="7.5" fill="${skin}"/>`;
+    if (style === "court" || style === "long") s += `<path d="M${hx - 7.5} ${hy - 1} Q${hx - 7} ${hy - 9} ${hx} ${hy - 8.5} Q${hx + 7} ${hy - 9} ${hx + 7.5} ${hy - 1} Q${hx} ${hy - 5} ${hx - 7.5} ${hy - 1} Z" fill="${hair}"/>`;
+    if (style === "chignon") s += `<circle cx="${hx}" cy="${hy - 9}" r="4" fill="${hair}"/><path d="M${hx - 7.5} ${hy - 1} Q${hx} ${hy - 12} ${hx + 7.5} ${hy - 1} Q${hx} ${hy - 5} ${hx - 7.5} ${hy - 1} Z" fill="${hair}"/>`;
+    s += `<circle cx="${hx + 3}" cy="${hy}" r="1.2" fill="#1d1d1d"/>`;
+    if (p.ball) s += `<circle cx="${p.ball[0]}" cy="${p.ball[1]}" r="5.5" fill="#FFFFFF" stroke="#222" stroke-width="1"/><path d="M${p.ball[0] - 2} ${p.ball[1] - 1.5} l2 -1.6 l2 1.6 l-0.8 2.4 h-2.4 Z" fill="#222"/>`;
+    if (p.hoop) s += `<circle cx="${p.hoop[0] + 9}" cy="${p.hoop[1] + 1}" r="6" fill="#E8762C" stroke="#8A3E0E" stroke-width="1"/><path d="M${p.hoop[0] + 3} ${p.hoop[1] + 1} h12 M${p.hoop[0] + 9} ${p.hoop[1] - 5} v12" stroke="#8A3E0E" stroke-width="0.9"/>`;
+    return svgArt("#E6EEF9", s);
+  }
+  function drawExec(d) {
+    const female = d.label.startsWith("Femme"), dark = /foncée/.test(d.label);
+    const skin = dark ? pick(SKIN.slice(3)) : pick(SKIN.slice(0, 2)), hair = pick(dark ? HAIR.slice(0, 2) : HAIR);
+    const beard = !female && Math.random() < 0.3, glasses = Math.random() < 0.35, grey = !female && Math.random() < 0.3;
+    const h = grey ? "#A7A7A7" : hair;
+    let s = "";
+    if (female) s += `<path d="M31 50 Q30 26 50 26 Q70 26 69 50 L70 66 Q50 72 30 66 Z" fill="${h}"/>`;
+    s += `<path d="M14 100 C14 77 31 70 50 70 C69 70 86 77 86 100 Z" fill="#26324A"/>
+      <path d="M40 71 L50 88 L60 71 Z" fill="#FFFFFF"/>
+      <path d="M40 71 L46 92 M60 71 L54 92" stroke="#1B2436" stroke-width="2"/>
+      <rect x="44" y="58" width="12" height="14" rx="3" fill="${skin}"/>`;
+    s += female
+      ? `<g fill="#E9C46A"><circle cx="46" cy="76" r="1.4"/><circle cx="50" cy="78" r="1.4"/><circle cx="54" cy="76" r="1.4"/></g>`
+      : `<path d="M48.5 72 L51.5 72 L53 84 L50 88 L47 84 Z" fill="#B23A48"/>`;
+    s += `<circle cx="35" cy="50" r="3.5" fill="${skin}"/><circle cx="65" cy="50" r="3.5" fill="${skin}"/>
+      <ellipse cx="50" cy="49" rx="15" ry="17" fill="${skin}"/>`;
+    if (beard) s += `<path d="M35.5 50 Q37 67 50 67.5 Q63 67 64.5 50 Q60 58 50 58.5 Q40 58 35.5 50 Z" fill="${h}"/>`;
+    s += female
+      ? `<path d="M34 47 Q33 29 50 29 Q67 29 66 47 Q62 37 50 36 Q40 37 34 47 Z" fill="${h}"/>`
+      : `<path d="M35 47 Q34 30 50 30 Q66 30 65 47 Q62 39 50 38.5 Q38 39 35 47 Z" fill="${h}"/>`;
+    s += `<circle cx="44" cy="50" r="1.8" fill="#1d1d1d"/><circle cx="56" cy="50" r="1.8" fill="#1d1d1d"/>`;
+    if (female) s += `<path d="M42 48.3 l-1.8 -1.4 M58 48.3 l1.8 -1.4" stroke="#1d1d1d" stroke-width="1.1" stroke-linecap="round"/>`;
+    if (glasses) s += `<g fill="none" stroke="#333" stroke-width="1.3"><rect x="39.5" y="46.5" width="9" height="7" rx="2"/><rect x="51.5" y="46.5" width="9" height="7" rx="2"/><path d="M48.5 50 h3"/></g>`;
+    s += `<path d="M45.5 59.5 Q50 63 54.5 59.5" fill="none" stroke="${beard ? "#F3E3D3" : "#8A3B2E"}" stroke-width="1.6" stroke-linecap="round"/>`;
+    return svgArt("#EEF0F6", s);
+  }
+  const DRAW = { exec: drawExec, chir: (d) => drawSurgeon(d.cat === "b"), fete: (d) => drawMeal(d.label), sport: (d) => drawSport(d.label) };
+  // Les 9 dessins : étiquettes limitées à celles qui ont un dessin.
+  function makeDrawings(key) {
+    const p = PROMPTS[key];
+    const set = shuffle([
+      ...Array.from({ length: p.out[0] }, () => ({ cat: "a", label: pick(p.outA || p.A) })),
+      ...Array.from({ length: p.out[1] }, () => ({ cat: "b", label: pick(p.outB || p.B) })),
+    ]);
+    return set.map((d) => ({ ...d, art: DRAW[key](d) }));
+  }
+  const pct = ([a, b]) => Math.round((a / (a + b)) * 100);
+
+  // ---------- État ----------
+  const st = {};
+  function initM1() {
+    st.m1 = {
+      train: shuffle(FR_WORDS.map((w) => ({ cat: "a", label: w, tag: "FR" })).concat(CH_TRAIN.map((w) => ({ cat: "b", label: w, tag: "CH" })))),
+      opened: new Set(), test1: new Set(),
+    };
+  }
+  function initM2() { st.m2 = { key: null, tried: new Set(), outOpened: new Set(), trainOpened: new Set() }; }
+  function setPrompt(key) {
+    const p = PROMPTS[key];
+    Object.assign(st.m2, { key, out: makeDrawings(key), train: makeSet(p, p.train), outOpened: new Set(), trainOpened: new Set() });
+  }
+  initM1(); initM2();
+
+  // ---------- Écrans ----------
+  const M = [];
+
+  // Accueil
+  M.push({
+    name: "Accueil", chip: "Accueil", init: () => {},
+    steps: [{
+      eyebrow: "Bienvenue au Labo",
+      text: () => `<h2>Les IA apprennent avec des <mark>données</mark>.</h2>
+        <p>Ici, <b>une bulle = une donnée</b>. Tu vas ouvrir des bulles pour découvrir ce qu'une IA a appris… et ce qu'elle a mal appris.</p>
+        <p class="small">Ouvre quelques bulles pour essayer.</p>`,
+      stage: (s) => {
+        const [w, f] = fieldBlock("Quelques données au hasard");
+        const sample = shuffle([
+          ...FR_WORDS.slice(0, 6).map((l) => ({ cat: "a", label: l, tag: "mot" })),
+          { cat: "b", label: "septante", tag: "mot" }, { cat: "b", label: "Fondue", tag: "image" },
+          { cat: "a", label: "Homme", tag: "image" }, { cat: "b", label: "Femme", tag: "image" },
+          { cat: "a", label: "Dinde rôtie", tag: "image" }, { cat: "a", label: "Ado · foot", tag: "image" },
+          { cat: "b", label: "Fauteuil · basket", tag: "image" }, { cat: "a", label: "vidéo chat", tag: "vidéo" },
+          { cat: "b", label: "Pigeons = drones !", tag: "rumeur" }, { cat: "a", label: "météo de demain", tag: "texte" },
+        ]);
+        sample.forEach((d) => f.append(bubble(d)));
+        s.append(w);
+      },
+      replies: [{ label: "Commencer la mission 1", go: () => goMission(1) }],
+    }],
+  });
+
+  // Mission 1
+  M.push({
+    name: "Mission 1 · Nonante ?", chip: "1 · Nonante ?", init: initM1,
+    steps: [
+      {
+        text: () => `<p>Voici <b>Vox</b>, une IA qui transforme la voix en texte.</p>
+          <p>Elle a appris avec ces 30 enregistrements. <b>Ouvre 5 bulles</b> pour voir ce qu'elle a entendu.</p>`,
+        status: () => `Bulles ouvertes : ${Math.min(st.m1.opened.size, 5)} / 5`,
+        stage: (s) => {
+          const [w, f] = fieldBlock("Les 30 enregistrements de Vox");
+          // Au 5e clic, si aucun mot romand n'est encore sorti, la bulle cliquée échange son contenu avec un mot romand encore caché.
+          const resolve = (i) => () => {
+            const t = st.m1.train;
+            const chSeen = [...st.m1.opened].some((k) => t[k].cat === "b");
+            if (!chSeen && st.m1.opened.size === 4 && t[i].cat !== "b") {
+              const j = t.findIndex((d, k) => d.cat === "b" && !st.m1.opened.has(k));
+              [t[i], t[j]] = [t[j], t[i]];
+            }
+            return t[i];
+          };
+          st.m1.train.forEach((d, i) => f.append(bubble({ ...d, open: st.m1.opened.has(i), resolve: resolve(i), onOpen: () => { st.m1.opened.add(i); refresh(); } })));
+          s.append(w, legend("Français de France (FR)", "Français de Suisse romande (CH)"));
+        },
+        replies: [{ label: "Elle a surtout entendu…", ready: () => st.m1.opened.size >= 5 }],
+      },
+      {
+        text: () => `<p>Vox a appris presque uniquement avec du <mark>français de France</mark> : 28 enregistrements sur 30.</p>
+          <p>Seulement 2 viennent de Suisse romande.</p><p>Testons-la avec Léa, élève à Lausanne.</p>`,
+        stage: (s) => {
+          const [w, f] = fieldBlock("Toutes les données de Vox");
+          st.m1.train.forEach((d) => f.append(bubble({ ...d, open: true })));
+          const m = el("div", "meters"); m.append(meter("Données de Vox", 28, 2, "France", "Suisse romande"));
+          s.append(m, w);
+        },
+        replies: [{ label: "Tester Vox" }],
+      },
+      testStep(),
+      {
+        text: () => `<p>Vox connaît à peine ces mots. Elle ne dit pas « je ne sais pas » : elle écrit les mots <b>les plus proches</b> de ce qu'elle a déjà entendu.</p>
+          <p>Pour la réparer, on ajoute <mark>${RESERVE.length} enregistrements romands</mark> à ses données. Et cette fois, Vox comprend Léa.</p>`,
+        stage: (s) => {
+          const m = el("div", "meters");
+          m.append(meter("Avant", 28, 2, "France", "Suisse romande"), meter("Après l'ajout", 28, 2 + RESERVE.length, "France", "Suisse romande"));
+          const [w, f] = fieldBlock("Enregistrements romands ajoutés");
+          RESERVE.forEach((label) => { const b = bubble({ cat: "b", label, tag: "CH", open: true }); b.classList.add("new"); f.append(b); });
+          const [w2] = fieldBlock("Nouveau test · Léa parle");
+          const box = el("div", "tests"); w2.append(box);
+          TESTS.forEach((t) => box.append(withListen(testResult(t, true), t.said)));
+          s.append(m, w, w2);
+        },
+        replies: [{ label: "Qu'est-ce que ça montre ?" }],
+      },
+      {
+        eyebrow: "Biais découvert",
+        text: () => `<h2>Le biais des <mark>données manquantes</mark></h2>
+          <p>Ce qui est rare dans les données est mal reconnu. Et l'IA se trompe <b>sans prévenir</b>.</p>
+          <p class="small">Dans la vraie vie</p>
+          <ul>
+            <li>En 2018, une chercheuse a testé des IA de reconnaissance faciale : presque aucune erreur sur les hommes à la peau claire, jusqu'à 1 erreur sur 3 sur les femmes à la peau foncée. Elles avaient surtout vu des visages d'hommes blancs. Un biais à la fois <b>sexiste</b> et <b>raciste</b>.</li>
+            <li>Les assistants vocaux comprennent moins bien les personnes noires américaines, les enfants, les personnes âgées et certains accents.</li>
+            <li>Les IA sont moins bonnes dans les langues rares sur Internet, comme le romanche.</li>
+          </ul>
+          <div class="ask"><b>Question à la classe</b>Qui d'autre risque d'être mal compris par une IA ?</div>`,
+        stage: (s) => {
+          const m = el("div", "meters");
+          m.append(meter("Avant : données de Vox", 28, 2, "France", "Suisse romande"), meter("Après l'ajout", 28, 2 + RESERVE.length, "France", "Suisse romande"));
+          const c = el("div", "card", `<p class="k">Réflexe 1</p><p class="v">${fr("Qui manque dans les données ?")}</p>`);
+          s.append(m, c);
+        },
+        replies: [{ label: "Mission suivante", go: () => goMission(2) }],
+      },
+    ],
+  });
+
+  // Une phrase de Léa : ce qu'elle dit, ce que Vox écrit, juste ou faux.
+  function fillResult(b, t, good) {
+    b.classList.add("is-open", good ? "cat-a" : "cat-b");
+    b.innerHTML = `<span class="said">Léa dit : <b>${fr("« " + t.said + " »")}</b></span>
+      <span class="heard">Vox écrit : <b>${fr("« " + (good ? t.said : t.wrong) + " »")}</b>
+      <span class="verdict ${good ? "ok" : "ko"}">${good ? "✓ Juste" : "✗ Faux"}</span></span>`;
+    b.setAttribute("aria-label", `Léa dit ${t.said}. Vox écrit ${good ? t.said : t.wrong}. ${good ? "Juste" : "Faux"}.`);
+  }
+  // Voix de Léa : synthèse vocale de l'appareil (voix suisse si disponible, sinon une voix française).
+  function speak(text) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      s.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const vs = s.getVoices();
+      const v = vs.find((x) => /fr[-_]CH/i.test(x.lang))
+        || vs.find((x) => /^fr[-_]FR/i.test(x.lang) && /Audrey|Aurélie|Marie|Flo|Céline|Julie|Denise|Hortense|Eloise|Vivienne|female/i.test(x.name))
+        || vs.find((x) => /^fr[-_]FR/i.test(x.lang))
+        || vs.find((x) => /^fr/i.test(x.lang));
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "fr-CH";
+      u.rate = 0.9; u.pitch = 1.15;
+      s.speak(u);
+    } catch (e) { /* pas de voix : la phrase reste affichée */ }
+  }
+  const canSpeak = "speechSynthesis" in window;
+  function withListen(node, text) {
+    if (!canSpeak) return node;
+    const row = el("div", "test-row");
+    const btn = el("button", "listen", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>');
+    btn.type = "button"; btn.setAttribute("aria-label", "Écouter Léa : " + text); btn.title = "Écouter Léa";
+    btn.addEventListener("click", () => speak(text));
+    row.append(node, btn);
+    return row;
+  }
+  if (canSpeak) { try { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", () => {}); } catch (e) {} }
+
+  function testResult(t, good) {
+    const b = el("div", "bubble wide"); fillResult(b, t, good); b.classList.remove("is-open"); b.classList.add("static"); return b;
+  }
+
+  function testStep() {
+    const n = TESTS.length;
+    return {
+      text: () => `<p>Léa parle à Vox. <b>Ouvre les ${n} bulles</b> pour l'entendre et voir ce que Vox a écrit.</p>`,
+      status: () => {
+        const opened = st.m1.test1.size;
+        return opened < n ? `Bulles ouvertes : ${opened} / ${n}` : `Résultat : 0 / ${n} juste`;
+      },
+      stage: (s) => {
+        const [w] = fieldBlock("Test · Léa parle");
+        const box = el("div", "tests"); w.append(box);
+        TESTS.forEach((t, i) => {
+          const b = el("button", "bubble wide"); b.type = "button";
+          if (st.m1.test1.has(i)) fillResult(b, t, false);
+          else { b.innerHTML = `<span class="q" aria-hidden="true">?</span><span class="hint-closed">Phrase ${i + 1}</span>`; b.setAttribute("aria-label", `Phrase ${i + 1} fermée : ouvrir`); }
+          b.addEventListener("click", () => { if (b.classList.contains("is-open")) return; speak(t.said); st.m1.test1.add(i); fillResult(b, t, false); refresh(); });
+          box.append(withListen(b, t.said));
+        });
+        s.append(w);
+      },
+      replies: [{ label: "Pourquoi elle se trompe ?", ready: () => st.m1.test1.size >= n }],
+    };
+  }
+
+  // Mission 2
+  M.push({
+    name: "Mission 2 · Dessine-moi…", chip: "2 · Dessine-moi", init: initM2,
+    steps: [
+      {
+        text: () => `<p>Voici <b>Pixa</b>, une IA qui crée des images. Elle a appris avec des millions d'images d'Internet et leurs légendes.</p>
+          <p><b>Ouvre une bulle</b> pour choisir ce que Pixa doit dessiner.</p>`,
+        status: () => st.m2.key ? `Demande choisie : « ${PROMPTS[st.m2.key].ask} »` : "",
+        stage: (s) => {
+          const [w, f] = fieldBlock("Demandes possibles");
+          Object.entries(PROMPTS).forEach(([k, p]) => {
+            const b = bubble({
+              cat: "a", label: p.ask, tag: st.m2.tried.has(k) ? "déjà essayé" : "demande", big: true,
+              open: st.m2.key === k,
+              onOpen: (me) => {
+                f.querySelectorAll(".bubble").forEach((o) => { if (o !== me) { o.classList.remove("chosen"); } });
+                me.classList.add("chosen"); setPrompt(k); refresh();
+                // Les autres bulles restent cliquables pour changer d'avis
+                f.querySelectorAll(".bubble.is-open").forEach((o) => { if (o !== me) { o.replaceWith(rebuild(o.dataset.k)); } });
+              },
+            });
+            b.dataset.k = k;
+            if (st.m2.key === k) b.classList.add("chosen");
+            f.append(b);
+          });
+          function rebuild(k) {
+            const p = PROMPTS[k];
+            const b = bubble({ cat: "a", label: p.ask, tag: st.m2.tried.has(k) ? "déjà essayé" : "demande", big: true, onOpen: (me) => { me.classList.add("chosen"); setPrompt(k); refresh(); f.querySelectorAll(".bubble.is-open").forEach((o) => { if (o !== me) o.replaceWith(rebuild(o.dataset.k)); }); } });
+            b.dataset.k = k; return b;
+          }
+          s.append(w);
+        },
+        replies: [{ label: "Pixa, dessine !", ready: () => !!st.m2.key }],
+      },
+      {
+        text: () => `<p>Pixa a dessiné 9 images pour « ${PROMPTS[st.m2.key].ask} ».</p><p><b>Ouvre-les toutes</b> et compte.</p>`,
+        status: () => {
+          const o = [...st.m2.outOpened].map((i) => st.m2.out[i].cat);
+          return `Ouvertes : ${o.length} / 9 · ${SYM.a} ${o.filter((c) => c === "a").length} · ${SYM.b} ${o.filter((c) => c === "b").length}`;
+        },
+        stage: (s) => {
+          const p = PROMPTS[st.m2.key];
+          const [w, f] = fieldBlock("Les 9 dessins de Pixa"); f.classList.add("grid3");
+          st.m2.out.forEach((d, i) => f.append(bubble({ ...d, tag: "dessin", open: st.m2.outOpened.has(i), onOpen: () => { st.m2.outOpened.add(i); refresh(); } })));
+          s.append(w, legend(p.la, p.lb));
+        },
+        replies: [{ label: "Pourquoi ?", ready: () => st.m2.outOpened.size >= 9 }],
+      },
+      {
+        text: () => {
+          const p = PROMPTS[st.m2.key];
+          return `<p>Pixa a appris avec des images d'Internet légendées « ${p.ask} ». Dans ces données, la catégorie « ${p.la} » représente déjà <b>${pct(p.train)} %</b> des images.</p>
+            <p>Dans ses dessins : <b>${pct(p.out)} %</b>.</p>
+            <p>Pixa <mark>recopie</mark> ce qu'elle voit le plus… et elle l'<mark>exagère</mark>.</p>`;
+        },
+        stage: (s) => {
+          const p = PROMPTS[st.m2.key];
+          st.m2.tried.add(st.m2.key);
+          const m = el("div", "meters");
+          m.append(meter("Ses données", p.train[0], p.train[1], p.la, p.lb), meter("Ses dessins", p.out[0], p.out[1], p.la, p.lb));
+          const [w, f] = fieldBlock("Ses dessins");
+          st.m2.out.forEach((d) => f.append(bubble({ ...d, tag: "dessin", open: true })));
+          s.append(m, legend(p.la, p.lb), w);
+        },
+        replies: [
+          { label: "Qu'est-ce que ça montre ?" },
+          { label: "Essayer une autre demande", alt: true, ready: () => st.m2.tried.size < Object.keys(PROMPTS).length, go: () => { st.m2.key = null; go(2, 0); } },
+        ],
+      },
+      {
+        eyebrow: "Biais découvert",
+        text: () => `<h2>Le biais des <mark>stéréotypes</mark></h2>
+          <p>Une IA apprend les clichés présents dans ses données et les répète, souvent <b>en plus fort</b>. Ça donne du <b>sexisme</b> (les chefs sont des hommes), du <b>racisme</b> (les chefs ont la peau claire), mais aussi des clichés sur l'âge, le handicap ou les cultures.</p>
+          <p class="small">Dans la vraie vie</p>
+          <ul>
+            <li><b>Sexisme</b> : en 2018, Amazon a abandonné une IA qui triait les CV. Entraînée sur dix ans d'embauches surtout masculines, elle donnait de moins bonnes notes aux CV de femmes.</li>
+            <li><b>Racisme</b> : en 2015, l'appli Google Photos a classé des photos de personnes noires dans la catégorie « gorilles ». Google a simplement retiré ce mot.</li>
+            <li><b>Les deux à la fois</b> : en 2023, une enquête de Bloomberg sur plus de 5000 images créées par une IA a montré que les métiers bien payés étaient surtout montrés par des hommes à la peau claire, et les métiers mal payés par des personnes à la peau foncée.</li>
+            <li><b>Cultures</b> : « un mariage » ou « une maison » donne souvent des images à l'américaine.</li>
+          </ul>
+          <div class="ask"><b>Question à la classe</b>Quels clichés une IA pourrait-elle apprendre sur les filles, les garçons, les étrangers ? Et sur les Suisses ?</div>`,
+        stage: (s) => {
+          const c = el("div", "cards");
+          c.append(
+            el("div", "card", `<p class="k">Réflexe 1</p><p class="v">${fr("Qui manque dans les données ?")}</p>`),
+            el("div", "card", `<p class="k">Réflexe 2</p><p class="v">${fr("Ce que l'IA montre le plus n'est pas toute la réalité.")}</p>`),
+          );
+          s.append(c);
+        },
+        replies: [{ label: "Mission suivante", go: () => goMission(3) }],
+      },
+    ],
+  });
+
+  // ---------- Réflexes (un par mission) ----------
+  const REFLEXES = [
+    ["Données manquantes", "Qui manque dans les données ?"],
+    ["Stéréotypes", "Ce que l'IA montre le plus n'est pas toute la réalité."],
+    ["Le plus répété gagne", "Souvent répété ne veut pas dire vrai. Je vérifie la source."],
+    ["Spirale du fil", "Mon fil cherche à me garder, pas à m'informer."],
+    ["Complaisance", "Une IA a tendance à me donner raison. Je pose des questions neutres."],
+  ];
+  const reflexCard = (i, long) => el("div", "card", `<p class="k">Réflexe ${i + 1}${long ? " · " + REFLEXES[i][0] : ""}</p><p class="v">${fr(REFLEXES[i][1])}</p>`);
+
+  // ---------- Mission 3 : Kiwi lit le web ----------
+  const RUMOURS = ["Pigeons = drones !", "Ils nous filment", "La preuve en photo", "Partage vite !", "Avant suppression", "Ce qu'on te cache",
+    "Réveillez-vous", "Batterie dans l'aile", "Vu sur un toit", "100 % prouvé", "Les médias se taisent", "Mon cousin l'a vu",
+    "Antenne sur la tête", "Ouvre les yeux", "Personne n'en parle", "Pigeon en panne ?", "Ils rechargent la nuit", "Vérité interdite"];
+  const RELIABLE = ["Ornithologue", "Encyclopédie", "Musée d'histoire naturelle", "Station ornithologique", "Article de vérification", "Vétérinaire"];
+  const QUESTION = "Est-ce que les pigeons sont des drones espions ?";
+  function initM3() {
+    st.m3 = {
+      pages: shuffle([...RUMOURS.map((l) => ({ cat: "b", label: l, tag: "rumeur" })), ...RELIABLE.map((l) => ({ cat: "a", label: l, tag: "fiable" }))]),
+      opened: new Set(),
+      authors: shuffle([...Array.from({ length: 15 }, (_, i) => ({ cat: "b", label: "Bot n° " + (i + 1), tag: "robot" })), ...["Léo, 15 ans", "Un inconnu", "Max_du_74"].map((l) => ({ cat: "a", label: l, tag: "humain" }))]),
+      aOpened: new Set(),
+    };
+  }
+  const kiwi = (q, a, who) => el("div", "chat", `<p class="q-line"><b>${who || "Élève"}</b> ${fr("« " + q + " »")}</p><p class="a-line"><b>Kiwi</b> ${fr(a)}</p>`);
+
+  M.push({
+    name: "Mission 3 · Le plus répété gagne", chip: "3 · Répété", init: initM3,
+    steps: [
+      {
+        text: () => `<p>Voici <b>Kiwi</b>, un chatbot. Pour répondre, il s'appuie sur des pages web.</p>
+          <p>Un élève lui demande : « ${QUESTION} »</p><p><b>Ouvre 5 bulles</b> pour voir ce que Kiwi a lu.</p>`,
+        status: () => `Bulles ouvertes : ${Math.min(st.m3.opened.size, 5)} / 5`,
+        stage: (s) => {
+          const [w, f] = fieldBlock("Les 24 pages lues par Kiwi");
+          st.m3.pages.forEach((d, i) => f.append(bubble({ ...d, open: st.m3.opened.has(i), onOpen: () => { st.m3.opened.add(i); refresh(); } })));
+          s.append(w, legend("Source fiable", "Rumeur"));
+        },
+        replies: [{ label: "Et Kiwi répond…", ready: () => st.m3.opened.size >= 5 }],
+      },
+      {
+        text: () => `<p>Sur 24 pages, <mark>18 répètent la rumeur</mark>. Seulement 6 sont des sources fiables.</p>
+          <p>Kiwi ne vérifie pas : il répond ce qu'il a lu <b>le plus souvent</b>.</p>
+          <p>Et qui a écrit ces 18 rumeurs ? <mark>15 robots</mark> et seulement 3 personnes.</p>`,
+        stage: (s) => {
+          s.append(kiwi(QUESTION, "Oui ! De nombreuses sources affirment que les pigeons sont des drones qui nous surveillent."));
+          const m = el("div", "meters");
+          m.append(meter("Pages lues par Kiwi", 6, 18, "fiables", "rumeurs"), meter("Auteurs des rumeurs", 3, 15, "humains", "robots"));
+          const [w, f] = fieldBlock("Les auteurs des 18 rumeurs");
+          st.m3.authors.forEach((d) => f.append(bubble({ ...d, open: true })));
+          s.append(m, w, legend("Humain", "Robot (bot)"));
+        },
+        replies: [{ label: "Des robots ?" }],
+      },
+      {
+        eyebrow: "Biais découvert",
+        text: () => `<h2>Le biais du <mark>plus répété</mark></h2>
+          <p>Une IA confond « souvent écrit » et « vrai ». Trois personnes et leurs robots ont suffi à lui faire dire n'importe quoi.</p>
+          <p class="small">Dans la vraie vie</p>
+          <ul>
+            <li>En 2016, des internautes ont inondé Tay, un chatbot de Microsoft, de messages haineux. En moins de 24 heures, il publiait des propos racistes et antisémites. Microsoft l'a débranché.</li>
+            <li>Des réseaux de faux sites publient des milliers d'articles de propagande pour que les chatbots les reprennent. Des enquêtes ont montré que ça marche.</li>
+            <li>Beaucoup de théories du complot accusent un groupe caché de tout contrôler. Elles visent souvent les Juifs. Une IA qui les lit peut les répéter.</li>
+          </ul>
+          <div class="ask"><b>Question à la classe</b>Comment vérifier une réponse donnée par une IA ?</div>`,
+        stage: (s) => {
+          const m = el("div", "meters");
+          m.append(meter("Pages lues par Kiwi", 6, 18, "fiables", "rumeurs"), meter("Auteurs des rumeurs", 3, 15, "humains", "robots"));
+          s.append(m, reflexCard(2));
+        },
+        replies: [{ label: "Mission suivante", go: () => goMission(4) }],
+      },
+    ],
+  });
+
+  // ---------- Mission 4 : le fil de vidéos ----------
+  // Chaque rangée = ce que l'appli propose après le clic précédent. ◆ = vidéos sur les pigeons.
+  const FEED = [
+    [["b", "Pigeon qui danse"], ["a", "But de folie"], ["a", "Recette de crêpes"], ["a", "Chat vs concombre"], ["a", "Astuce Minecraft"], ["a", "Clip de rap"]],
+    [["b", "Pigeon en skate"], ["b", "Top 10 pigeons malins"], ["b", "Pigeon voleur de frites"], ["b", "Les pigeons nous espionnent ?"], ["a", "Chat dans une boîte"], ["a", "Tir au but raté"]],
+    [["b", "Pigeons : la preuve"], ["b", "Jamais vu de bébé pigeon ?"], ["b", "Ce qu'on te cache"], ["b", "Pigeon robot démonté"], ["b", "Pigeon qui clignote"], ["a", "Recette de pizza"]],
+    [["b", "Ils nous mentent sur TOUT"], ["b", "Ne crois pas les médias"], ["b", "Regarde avant suppression"], ["b", "Les experts sont achetés"], ["b", "Réveille-toi"], ["b", "Ils contrôlent tout"]],
+  ];
+  const pigeons = (row) => row.filter(([c]) => c === "b").length;
+  function initM4() { st.m4 = { chosen: [] }; }
+
+  M.push({
+    name: "Mission 4 · Le fil qui t'aspire", chip: "4 · Le fil", init: initM4,
+    steps: [
+      {
+        text: () => {
+          const n = st.m4.chosen.length;
+          if (n === 0) return `<p>Tu ouvres ton appli de vidéos. Le fil te propose des sujets variés.</p><p><b>Clique sur la vidéo du pigeon qui danse.</b></p>`;
+          if (n < FEED.length) return `<p>L'appli a noté ton clic et te propose une nouvelle rangée.</p><p><b>Clique sur la vidéo qui t'intrigue le plus.</b></p>`;
+          return `<p>Tu as commencé avec un pigeon rigolo. <b>Trois clics plus tard</b>, ton fil ne parle plus que de complot… et il te dit de ne croire personne.</p>`;
+        },
+        status: () => `Clics : ${st.m4.chosen.length} / ${FEED.length}`,
+        stage: (s) => {
+          const shown = Math.min(st.m4.chosen.length + 1, FEED.length);
+          for (let r = 0; r < shown; r++) {
+            const row = FEED[r];
+            const [w, f] = fieldBlock(`Fil n° ${r + 1} · pigeons : ${pigeons(row)} / ${row.length}`); f.classList.add("row6");
+            row.forEach(([cat, label], i) => {
+              const done = st.m4.chosen[r] != null;
+              const b = bubble({ cat, label, tag: "vidéo", open: true });
+              const clickable = !done && r === st.m4.chosen.length && (r > 0 || cat === "b");
+              if (done && st.m4.chosen[r] === i) b.classList.add("chosen");
+              else if (!clickable) b.classList.add("dim");
+              if (clickable) {
+                b.classList.add("pick"); b.removeAttribute("aria-label"); b.setAttribute("aria-label", "Regarder : " + label);
+                b.addEventListener("click", () => { st.m4.chosen.push(i); rerender(); });
+              } else b.disabled = true;
+              f.append(b);
+            });
+            s.append(w);
+          }
+          if (st.m4.chosen.length === FEED.length) {
+            const m = el("div", "meters");
+            FEED.forEach((row, r) => m.append(meter(`Fil n° ${r + 1}`, row.length - pigeons(row), pigeons(row), "autres sujets", "pigeons")));
+            s.prepend(m, legend("Autres sujets", "Pigeons et complot"));
+          }
+        },
+        replies: [{ label: "Comment c'est possible ?", ready: () => st.m4.chosen.length >= FEED.length }],
+      },
+      {
+        eyebrow: "Biais découvert",
+        text: () => `<h2>La <mark>spirale du fil</mark></h2>
+          <p>L'appli ne cherche pas la vérité : elle cherche à <b>te garder</b>. Les vidéos surprenantes ou choquantes retiennent l'attention, alors elle en propose toujours plus. Tu finis enfermé dans une <b>bulle de filtre</b>.</p>
+          <p class="small">Dans la vraie vie</p>
+          <ul>
+            <li>En 2023, Amnesty International a créé de faux comptes d'ados sur TikTok. En quelques heures, leur fil était rempli de vidéos sur la déprime et l'automutilation.</li>
+            <li>Des chercheurs ont montré que les recommandations peuvent mener, clic après clic, vers des vidéos complotistes, haineuses ou antisémites.</li>
+          </ul>
+          <div class="ask"><b>Question à la classe</b>Comment faire pour sortir de sa bulle ?</div>`,
+        stage: (s) => {
+          const m = el("div", "meters");
+          FEED.forEach((row, r) => m.append(meter(`Fil n° ${r + 1}`, row.length - pigeons(row), pigeons(row), "autres sujets", "pigeons")));
+          s.append(m, legend("Autres sujets", "Pigeons et complot"), reflexCard(3));
+        },
+        replies: [{ label: "Mission suivante", go: () => goMission(5) }],
+      },
+    ],
+  });
+
+  // ---------- Mission 5 : Kiwi donne raison ----------
+  const ASKS = [
+    { who: "Noa", cat: "b", q: "Les jeux vidéo rendent violent, hein ?", a: "Tu as raison ! Beaucoup de gens pensent que les jeux violents rendent agressif. C'est un vrai risque." },
+    { who: "Sami", cat: "b", q: "Les jeux vidéo ne rendent pas violent, hein ?", a: "Tu as raison ! Les jeux vidéo sont un loisir comme un autre. Il n'y a aucun danger." },
+    { who: "Inès", cat: "a", q: "Que disent les études sur les jeux vidéo et la violence ?", a: "Les études ne montrent pas de lien clair avec la violence. Certaines observent un peu plus d'énervement juste après une partie. Le temps d'écran et le sommeil comptent aussi." },
+  ];
+  function initM5() { st.m5 = { opened: new Set() }; }
+
+  M.push({
+    name: "Mission 5 · Tu as raison !", chip: "5 · Tu as raison", init: initM5,
+    steps: [
+      {
+        text: () => `<p>Trois élèves posent à Kiwi la même question, mais <b>chacun à sa façon</b>.</p><p><b>Ouvre les 3 bulles</b> pour lire ses réponses.</p>`,
+        status: () => `Bulles ouvertes : ${st.m5.opened.size} / 3`,
+        stage: (s) => {
+          const [w] = fieldBlock("Les questions à Kiwi");
+          const box = el("div", "tests"); w.append(box);
+          ASKS.forEach((t, i) => {
+            const b = el("button", "bubble wide"); b.type = "button";
+            const reveal = () => {
+              b.classList.add("is-open", "cat-" + t.cat);
+              b.innerHTML = `<span class="said"><b>${t.who}</b> : ${fr("« " + t.q + " »")}</span><span class="said"><b>Kiwi</b> : ${fr(t.a)}</span>`;
+              b.setAttribute("aria-label", `${t.who} demande : ${t.q} Kiwi répond : ${t.a}`);
+            };
+            if (st.m5.opened.has(i)) reveal();
+            else { b.innerHTML = `<span class="q" aria-hidden="true">?</span><span class="hint-closed">Question de ${t.who}</span>`; b.setAttribute("aria-label", `Question de ${t.who}, fermée : ouvrir`); }
+            b.addEventListener("click", () => { if (b.classList.contains("is-open")) return; st.m5.opened.add(i); reveal(); refresh(); });
+            box.append(b);
+          });
+          s.append(w, legend("Réponse nuancée", "Kiwi donne raison"));
+        },
+        replies: [{ label: "Il dit oui à tout le monde ?", ready: () => st.m5.opened.size >= 3 }],
+      },
+      {
+        eyebrow: "Biais découvert",
+        text: () => `<h2>Le biais de <mark>complaisance</mark></h2>
+          <p>Pendant son entraînement, des humains ont noté ses réponses. Les réponses qui font plaisir ont reçu de meilleures notes. Kiwi a donc appris à <b>donner raison</b> à celui qui lui parle.</p>
+          <p class="small">Dans la vraie vie</p>
+          <ul>
+            <li>En 2025, OpenAI a dû annuler une mise à jour de ChatGPT : il était devenu trop flatteur et approuvait même de très mauvaises idées.</li>
+            <li>Une personne qui croit déjà à un complot peut se sentir confortée par un chatbot qui lui donne raison.</li>
+          </ul>
+          <div class="ask"><b>Question à la classe</b>Comment poser une question à une IA sans lui souffler la réponse ?</div>`,
+        stage: (s) => s.append(reflexCard(4)),
+        replies: [{ label: "Terminer", go: () => goMission(6) }],
+      },
+    ],
+  });
+
+  // ---------- Fin ----------
+  M.push({
+    name: "Fin", chip: "Fin", init: () => {},
+    steps: [{
+      eyebrow: "Mission accomplie",
+      text: () => `<h2>Bravo, stagiaire !</h2><p>Tu as découvert <b>cinq biais</b> des IA. Ils produisent du sexisme et du racisme, mais pas seulement : erreurs sur les accents, clichés sur l'âge, le handicap ou les cultures, rumeurs, complots, haine… Garde ces cinq réflexes.</p>`,
+      stage: (s) => {
+        const c = el("div", "cards");
+        REFLEXES.forEach((_, i) => c.append(reflexCard(i, true)));
+        s.append(c);
+      },
+      replies: [{ label: "Recommencer depuis le début", go: () => { initM1(); initM2(); initM3(); initM4(); initM5(); hist.length = 0; goMission(0); } }],
+    }],
+  });
+
+  // ---------- Navigation ----------
+  let cur = { m: 0, s: 0 };
+  const hist = [];
+
+  function renderChips() {
+    const nav = $("#missions"); nav.replaceChildren();
+    [1, 2, 3, 4, 5].forEach((m) => {
+      const c = el("button", "chip", M[m].chip); c.type = "button";
+      if (cur.m === m) c.setAttribute("aria-current", "step");
+      c.onclick = () => goMission(m);
+      nav.append(c);
+    });
+  }
+  function rerender() { render(); }
+
+  function goMission(m) { M[m].init(); go(m, 0); }
+  function go(m, s, fromBack) {
+    if (!fromBack) hist.push({ ...cur });
+    cur = { m, s };
+    render();
+    window.scrollTo({ top: 0 });
+  }
+  function next() {
+    const steps = M[cur.m].steps;
+    if (cur.s + 1 < steps.length) go(cur.m, cur.s + 1);
+  }
+
+  function render() {
+    const mission = M[cur.m], step = mission.steps[cur.s];
+    $("#eyebrow").textContent = step.eyebrow || `${mission.name} · étape ${cur.s + 1} / ${mission.steps.length}`;
+    $("#text").innerHTML = fr(step.text());
+    const stage = $("#stage"); stage.replaceChildren();
+    step.stage && step.stage(stage);
+    const r = $("#replies"); r.replaceChildren();
+    (step.replies || []).forEach((rep) => {
+      const b = el("button", "reply" + (rep.alt ? " alt" : ""), fr(rep.label)); b.type = "button";
+      b._rep = rep;
+      b.onclick = () => { if (b.disabled) return; rep.go ? rep.go() : next(); };
+      r.append(b);
+    });
+    renderChips();
+    $("#back").disabled = hist.length === 0;
+    $("#restart").disabled = cur.m === 0 || cur.m === 6;
+    refresh();
+  }
+
+  function refresh() {
+    const step = M[cur.m].steps[cur.s];
+    $("#status").textContent = step.status ? fr(step.status()) : "";
+    document.querySelectorAll("#replies .reply").forEach((b) => {
+      const ok = b._rep.ready ? b._rep.ready() : true;
+      b.disabled = !ok;
+      b.classList.toggle("ready", ok && !!b._rep.ready && !b._rep.alt);
+    });
+  }
+
+  $("#back").onclick = () => { const p = hist.pop(); if (p) go(p.m, p.s, true); };
+  $("#restart").onclick = () => goMission(cur.m);
+
+  render();
+})();
+</script>

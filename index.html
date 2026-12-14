@@ -20,6 +20,8 @@
   --a-soft: #DDE6FF;
   --b: #D85A08;
   --b-soft: #FFE4D1;
+  --a-ink: #2148C0;
+  --b-ink: #B04700;
   --closed: #C7D0DF;
   --closed-ink: #3F4A63;
   --mark: #FFD84A;
@@ -34,14 +36,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0F1320; --surface: #181E2E; --ink: #E9EDF6; --muted: #9AA4BA; --line: #2A3247;
-    --a: #7E9BFF; --a-soft: #1F2C55; --b: #FF9457; --b-soft: #46280F;
+    --a: #7E9BFF; --a-soft: #1F2C55; --b: #FF9457; --b-soft: #46280F; --a-ink: #9DB3FF; --b-ink: #FFA66E;
     --closed: #2C3550; --closed-ink: #BAC3D9; --mark: #FFD84A; --mark-ink: #141A2B;
     --ok: #4CC27E; --ko: #FF6B75; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0F1320; --surface: #181E2E; --ink: #E9EDF6; --muted: #9AA4BA; --line: #2A3247;
-  --a: #7E9BFF; --a-soft: #1F2C55; --b: #FF9457; --b-soft: #46280F;
+  --a: #7E9BFF; --a-soft: #1F2C55; --b: #FF9457; --b-soft: #46280F; --a-ink: #9DB3FF; --b-ink: #FFA66E;
   --closed: #2C3550; --closed-ink: #BAC3D9; --mark: #FFD84A; --mark-ink: #141A2B;
   --ok: #4CC27E; --ko: #FF6B75; color-scheme: dark;
 }
@@ -103,6 +105,8 @@ body {
 .text ul { margin: 0.2em 0 0.6em; padding-left: 1.1em; font-size: 0.82em; }
 .text li { margin-bottom: 0.35em; }
 .text .small { font-size: 0.8em; color: var(--muted); }
+.k-why { color: var(--a-ink); font-weight: 700; }
+.k-harm { color: var(--b-ink); font-weight: 700; }
 mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; border-radius: 3px; }
 .ask {
   font-size: 0.85em; border-left: 5px solid var(--mark); padding: 6px 0 6px 12px; margin-top: 0.4em;
@@ -564,13 +568,13 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; borde
       {
         eyebrow: "Biais découvert",
         text: () => `<h2>Le biais des <mark>données manquantes</mark></h2>
-          <p>Ce qui est rare dans les données est mal reconnu. Et l'IA se trompe <b>sans prévenir</b>.</p>
+          <p>Ce qui est <span class="k-why">rare dans les données</span> est <span class="k-harm">mal reconnu</span>. Et l'IA se trompe <mark>sans prévenir</mark>.</p>
           <p class="small">Dans la vraie vie</p>
           <ul>
-            <li>En 2018, une chercheuse a testé des IA de reconnaissance faciale : presque aucune erreur sur les hommes à la peau claire, jusqu'à 1 erreur sur 3 sur les femmes à la peau foncée. Elles avaient surtout vu des visages d'hommes blancs. Un biais à la fois <b>sexiste</b> et <b>raciste</b>.</li>
-            <li>Les assistants vocaux comprennent moins bien l'<b>anglais afro-américain</b>, une façon de parler l'anglais très répandue chez les personnes noires des États-Unis, mais rare dans leurs données. C'est le même problème que Vox avec le romand.</li>
-            <li>Ils comprennent aussi moins bien les enfants, les personnes âgées et certains accents.</li>
-            <li>Les IA sont moins bonnes dans les langues rares sur Internet, comme le romanche.</li>
+            <li>En 2018, une chercheuse a testé des IA de reconnaissance faciale : <b>presque aucune erreur</b> sur les hommes à la peau claire, <span class="k-harm">jusqu'à 1 erreur sur 3</span> sur les femmes à la peau foncée. Elles avaient <span class="k-why">surtout vu des visages d'hommes blancs</span>. Un biais à la fois <span class="k-harm">sexiste</span> et <span class="k-harm">raciste</span>.</li>
+            <li>Les assistants vocaux <span class="k-harm">comprennent moins bien</span> l'<b>anglais afro-américain</b>, une façon de parler l'anglais très répandue chez les personnes noires des États-Unis, mais <span class="k-why">rare dans leurs données</span>. C'est le même problème que Vox avec le romand.</li>
+            <li>Ils comprennent aussi moins bien <b>les enfants</b>, <b>les personnes âgées</b> et <b>certains accents</b>.</li>
+            <li>Les IA sont moins bonnes dans les <span class="k-why">langues rares sur Internet</span>, comme le <b>romanche</b>.</li>
           </ul>
           <div class="ask"><b>Question à la classe</b>Qui d'autre risque d'être mal compris par une IA ?</div>`,
         stage: (s) => {
@@ -720,13 +724,13 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; borde
       {
         eyebrow: "Biais découvert",
         text: () => `<h2>Le biais des <mark>stéréotypes</mark></h2>
-          <p>Une IA apprend les clichés présents dans ses données et les répète, souvent <b>en plus fort</b>. Ça donne du <b>sexisme</b> (les chefs sont des hommes), du <b>racisme</b> (les chefs ont la peau claire), mais aussi des clichés sur l'âge, le handicap ou les cultures.</p>
+          <p>Une IA apprend les <span class="k-why">clichés présents dans ses données</span> et les répète, souvent <mark>en plus fort</mark>. Ça donne du <span class="k-harm">sexisme</span> (les chefs sont des hommes), du <span class="k-harm">racisme</span> (les chefs ont la peau claire), mais aussi des clichés sur <b>l'âge</b>, <b>le handicap</b> ou <b>les cultures</b>.</p>
           <p class="small">Dans la vraie vie</p>
           <ul>
-            <li><b>Sexisme</b> : en 2018, Amazon a abandonné une IA qui triait les CV. Entraînée sur dix ans d'embauches surtout masculines, elle donnait de moins bonnes notes aux CV de femmes.</li>
-            <li><b>Racisme</b> : en 2015, l'appli Google Photos a classé des photos de personnes noires dans la catégorie « gorilles ». Google a simplement retiré ce mot.</li>
-            <li><b>Les deux à la fois</b> : en 2023, une enquête de Bloomberg sur plus de 5000 images créées par une IA a montré que les métiers bien payés étaient surtout montrés par des hommes à la peau claire, et les métiers mal payés par des personnes à la peau foncée.</li>
-            <li><b>Cultures</b> : « un mariage » ou « une maison » donne souvent des images à l'américaine.</li>
+            <li><span class="k-harm">Sexisme</span> : en 2018, Amazon a abandonné une IA qui triait les CV. Entraînée sur <span class="k-why">dix ans d'embauches surtout masculines</span>, elle donnait <span class="k-harm">de moins bonnes notes aux CV de femmes</span>.</li>
+            <li><span class="k-harm">Racisme</span> : en 2015, l'appli Google Photos a classé des photos de personnes noires dans la catégorie <span class="k-harm">« gorilles »</span>. Google a simplement retiré ce mot.</li>
+            <li><span class="k-harm">Les deux à la fois</span> : en 2023, une enquête de Bloomberg sur plus de 5000 images créées par une IA a montré que les <b>métiers bien payés</b> étaient surtout montrés par des hommes à la peau claire, et les <b>métiers mal payés</b> par des personnes à la peau foncée.</li>
+            <li><span class="k-harm">Cultures</span> : « un mariage » ou « une maison » donne souvent des <b>images à l'américaine</b>.</li>
           </ul>
           <div class="ask"><b>Question à la classe</b>Quels clichés une IA pourrait-elle apprendre sur les filles, les garçons, les étrangers ? Et sur les Suisses ?</div>`,
         stage: (s) => {
@@ -799,12 +803,12 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; borde
       {
         eyebrow: "Biais découvert",
         text: () => `<h2>Le biais du <mark>plus répété</mark></h2>
-          <p>Une IA confond « souvent écrit » et « vrai ». Trois personnes et leurs robots ont suffi à lui faire dire n'importe quoi.</p>
+          <p>Une IA confond <span class="k-why">« souvent écrit »</span> et <mark>« vrai »</mark>. <b>Trois personnes</b> et leurs <span class="k-why">robots</span> ont suffi à lui faire dire <span class="k-harm">n'importe quoi</span>.</p>
           <p class="small">Dans la vraie vie</p>
           <ul>
-            <li>En 2016, des internautes ont inondé Tay, un chatbot de Microsoft, de messages haineux. En moins de 24 heures, il publiait des propos racistes et antisémites. Microsoft l'a débranché.</li>
-            <li>Des réseaux de faux sites publient des milliers d'articles de propagande pour que les chatbots les reprennent. Des enquêtes ont montré que ça marche.</li>
-            <li>Beaucoup de théories du complot accusent un groupe caché de tout contrôler. Elles visent souvent les Juifs. Une IA qui les lit peut les répéter.</li>
+            <li>En 2016, des internautes ont inondé Tay, un chatbot de Microsoft, de messages haineux. En <b>moins de 24 heures</b>, il publiait des propos <span class="k-harm">racistes et antisémites</span>. Microsoft l'a débranché.</li>
+            <li>Des réseaux de faux sites publient <span class="k-why">des milliers d'articles de propagande</span> pour que les chatbots les reprennent. Des enquêtes ont montré que <b>ça marche</b>.</li>
+            <li>Beaucoup de théories du complot accusent un groupe caché de tout contrôler. Elles <span class="k-harm">visent souvent les Juifs</span>. Une IA qui les lit <span class="k-harm">peut les répéter</span>.</li>
           </ul>
           <div class="ask"><b>Question à la classe</b>Comment vérifier une réponse donnée par une IA ?</div>`,
         stage: (s) => {
@@ -869,11 +873,11 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; borde
       {
         eyebrow: "Biais découvert",
         text: () => `<h2>La <mark>spirale du fil</mark></h2>
-          <p>L'appli ne cherche pas la vérité : elle cherche à <b>te garder</b>. Les vidéos surprenantes ou choquantes retiennent l'attention, alors elle en propose toujours plus. Tu finis enfermé dans une <b>bulle de filtre</b>.</p>
+          <p>L'appli ne cherche pas la vérité : elle cherche à <mark>te garder</mark>. Les vidéos <span class="k-why">surprenantes ou choquantes</span> retiennent l'attention, alors elle en propose <span class="k-why">toujours plus</span>. Tu finis enfermé dans une <span class="k-harm">bulle de filtre</span>.</p>
           <p class="small">Dans la vraie vie</p>
           <ul>
-            <li>En 2023, Amnesty International a créé de faux comptes d'ados sur TikTok. En quelques heures, leur fil était rempli de vidéos sur la déprime et l'automutilation.</li>
-            <li>Des chercheurs ont montré que les recommandations peuvent mener, clic après clic, vers des vidéos complotistes, haineuses ou antisémites.</li>
+            <li>En 2023, Amnesty International a créé de faux comptes d'ados sur TikTok. <b>En quelques heures</b>, leur fil était rempli de vidéos sur <span class="k-harm">la déprime et l'automutilation</span>.</li>
+            <li>Des chercheurs ont montré que les recommandations peuvent mener, <span class="k-why">clic après clic</span>, vers des vidéos <span class="k-harm">complotistes, haineuses ou antisémites</span>.</li>
           </ul>
           <div class="ask"><b>Question à la classe</b>Comment faire pour sortir de sa bulle ?</div>`,
         stage: (s) => {
@@ -922,11 +926,11 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; borde
       {
         eyebrow: "Biais découvert",
         text: () => `<h2>Le biais de <mark>complaisance</mark></h2>
-          <p>Pendant son entraînement, des humains ont noté ses réponses. Les réponses qui font plaisir ont reçu de meilleures notes. Kiwi a donc appris à <b>donner raison</b> à celui qui lui parle.</p>
+          <p>Pendant son entraînement, des humains ont noté ses réponses. Les réponses <span class="k-why">qui font plaisir</span> ont reçu <span class="k-why">de meilleures notes</span>. Kiwi a donc appris à <mark>donner raison</mark> à celui qui lui parle.</p>
           <p class="small">Dans la vraie vie</p>
           <ul>
-            <li>En 2025, OpenAI a dû annuler une mise à jour de ChatGPT : il était devenu trop flatteur et approuvait même de très mauvaises idées.</li>
-            <li>Une personne qui croit déjà à un complot peut se sentir confortée par un chatbot qui lui donne raison.</li>
+            <li>En 2025, OpenAI a dû annuler une mise à jour de ChatGPT : il était devenu <span class="k-harm">trop flatteur</span> et approuvait même <span class="k-harm">de très mauvaises idées</span>.</li>
+            <li>Une personne qui <b>croit déjà à un complot</b> peut <span class="k-harm">se sentir confortée</span> par un chatbot qui lui donne raison.</li>
           </ul>
           <div class="ask"><b>Question à la classe</b>Comment poser une question à une IA sans lui souffler la réponse ?</div>`,
         stage: (s) => s.append(reflexCard(4)),
@@ -940,7 +944,7 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.15em; borde
     name: "Fin", chip: "Fin", init: () => {},
     steps: [{
       eyebrow: "Mission accomplie",
-      text: () => `<h2>Bravo, stagiaire !</h2><p>Tu as découvert <b>cinq biais</b> des IA. Ils produisent du sexisme et du racisme, mais pas seulement : erreurs sur les accents, clichés sur l'âge, le handicap ou les cultures, rumeurs, complots, haine… Garde ces cinq réflexes.</p>`,
+      text: () => `<h2>Bravo, stagiaire !</h2><p>Tu as découvert <mark>cinq biais</mark> des IA. Ils produisent du <span class="k-harm">sexisme</span> et du <span class="k-harm">racisme</span>, mais <b>pas seulement</b> : erreurs sur les accents, clichés sur l'âge, le handicap ou les cultures, rumeurs, complots, haine… Garde ces cinq réflexes.</p>`,
       stage: (s) => {
         const c = el("div", "cards");
         REFLEXES.forEach((_, i) => c.append(reflexCard(i, true)));

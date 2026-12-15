@@ -351,7 +351,7 @@ S.sort = async id => {
   $('.legend', stage).remove();
   await wait(700);
   const a = actions(id, [['Regarder de plus près', () => show('compare')]]);
-  await tell($('.feed', stage), ['Le robot a choisi [a|5 hommes] et [b|1 seule femme].', 'Nora a [a|5 étoiles]. Tom n\'en a que [b|3].', 'Pour être choisie, une femme doit être [m|parfaite].'], id);
+  await tell($('.feed', stage), ['Le robot a choisi [a|5 hommes] et [b|1 seule femme].', 'Nora a [a|5 étoiles]. Tom n\'en a que [b|3].', 'Une femme doit souvent [m|en faire plus].'], id);
   a.show();
 };
 

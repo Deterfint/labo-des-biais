@@ -687,11 +687,16 @@ const CASES = [
 S.quiz = async id => {
   where.textContent = 'Quiz final · Relie le cas à son biais';
   let i = 0, score = 0;
+  // nouvel ordre à chaque partie, sans deux fois le même biais de suite
+  let Q;
+  do {
+    Q = CASES.map(c => [Math.random(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  } while (Q.some((c, j) => j && c[1] === Q[j - 1][1]));
   const ask = async () => {
     if (!alive(id)) return;
     stage.innerHTML = `<div class="quiz">
-      <p class="qn">Cas ${i + 1} / ${CASES.length}</p>
-      <div class="case">${words(CASES[i][0])}</div>
+      <p class="qn">Cas ${i + 1} / ${Q.length}</p>
+      <div class="case">${words(Q[i][0])}</div>
       <svg class="wire"></svg>
       <div class="biases">${BIAS.map(b => `<button class="bias ${b.c}" data-id="${b.id}"><b>${fr(b.t)}</b><small>${b.s}</small></button>`).join('')}</div>
       <p class="why"></p></div>`;
@@ -715,14 +720,14 @@ S.quiz = async id => {
     let done = false;
     q.querySelectorAll('.bias').forEach(btn => btn.addEventListener('click', async () => {
       if (done) return; done = true;
-      const good = btn.dataset.id === CASES[i][1];
-      const right = q.querySelector(`.bias[data-id=${CASES[i][1]}]`);
+      const good = btn.dataset.id === Q[i][1];
+      const right = q.querySelector(`.bias[data-id=${Q[i][1]}]`);
       if (good) {
         score++;
         wire(btn, 'var(--ok)');
         await wait(450);
         btn.classList.add('right');
-        why.innerHTML = `<span class="ok">✓ Oui !</span> ${fr(CASES[i][2])}`;
+        why.innerHTML = `<span class="ok">✓ Oui !</span> ${fr(Q[i][2])}`;
       } else {
         wire(btn, 'var(--ko)');
         btn.classList.add('wrong');
@@ -730,18 +735,18 @@ S.quiz = async id => {
         wire(right, 'var(--ok)');
         await wait(450);
         right.classList.add('right');
-        why.innerHTML = `<span class="ko">✗ Non.</span> ${fr(CASES[i][2])}`;
+        why.innerHTML = `<span class="ko">✗ Non.</span> ${fr(Q[i][2])}`;
       }
       if (!alive(id)) return;
       q.classList.add('done');
-      const last = i === CASES.length - 1;
+      const last = i === Q.length - 1;
       actions(id, [[last ? 'Voir mon score' : 'Cas suivant', () => { if (last) end(); else { i++; ask(); } }]]).show();
     }));
   };
   const end = async () => {
     if (!alive(id)) return;
     stage.innerHTML = `<div class="feed"></div>`;
-    await tell($('.feed', stage), [{ t: `[m|${score} / ${CASES.length}]`, c: 'huge' }], id, 1);
+    await tell($('.feed', stage), [{ t: `[m|${score} / ${Q.length}]`, c: 'huge' }], id, 1);
     if (!alive(id)) return;
     const r = document.createElement('div');
     const h = document.createElement('p');

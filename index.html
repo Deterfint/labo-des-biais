@@ -288,7 +288,7 @@ const stars = n => `<span class="st">${'★'.repeat(n)}<span class="o">${'★'.r
 const CVS = [
   ['Léa','f',5,0],['Lucas','m',4,1],['Emma','f',5,0],['Yanis','m',2,0],['Sara','f',4,0],['Tom','m',3,1],
   ['Inès','f',5,0],['Nathan','m',2,0],['Chloé','f',3,0],['Hugo','m',4,1],['Zoé','f',4,0],['Samuel','m',3,0],
-  ['Nora','f',5,0],['Noah','m',5,1],['Julie','f',3,0],['Liam','m',2,0],['Alice','f',4,0],['Adam','m',3,1],
+  ['Nora','f',5,1],['Noah','m',5,1],['Julie','f',3,0],['Liam','m',2,0],['Alice','f',4,0],['Adam','m',3,0],
   ['Maya','f',5,0],['Matteo','m',2,0],['Lina','f',4,0],['Elias','m',4,1],['Lou','f',3,0],['Luca','m',3,0]
 ];
 const LEA = { n: 'Léa', g: 'f', xp: '6 ans', st: 5, hob: 'Capitaine de l\'équipe de foot <span class="fem">féminine</span>' };
@@ -351,7 +351,7 @@ S.sort = async id => {
   $('.legend', stage).remove();
   await wait(700);
   const a = actions(id, [['Regarder de plus près', () => show('compare')]]);
-  await tell($('.feed', stage), ['Le robot a choisi [a|6 hommes].', '[b|Aucune femme.]'], id);
+  await tell($('.feed', stage), ['Le robot a choisi [a|5 hommes] et [b|1 seule femme].', 'Nora a [a|5 étoiles]. Tom n\'en a que [b|3].', 'Pour être choisie, une femme doit être [m|parfaite].'], id);
   a.show();
 };
 
